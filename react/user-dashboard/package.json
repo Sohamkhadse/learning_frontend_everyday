@@ -1,0 +1,13 @@
+{
+  "name": "user-dashboard",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.1",
+    "react-router-dom": "^7.18.4",
+    "redis": "^6.4.0",
+    "scss": "^0.2.4"
+  }
+}

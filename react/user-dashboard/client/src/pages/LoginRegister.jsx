@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import OtpInput from 'react-otp-input';
 
-import scenceImage from "../../public/media/graphics/image copy.png"
+const scenceImage = "/media/graphics/image copy.png";
 
 const LoginRegister = () => {
 

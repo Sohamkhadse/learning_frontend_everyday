@@ -7,8 +7,8 @@ const Message = () => {
     let { message } = useMessage()
 
     return (
-        <div id='message-component' className={`status-${message.status} ${message.isLive? "live": null}`}>
-            {message.content ? message.content : "no message to display"}
+        <div id='message-component' className={`status-${message.status} ${message.isLive ? "live" : null}`}>
+            {message.content ? message.content : "welcome"}
         </div>
     )
 }
