@@ -1,77 +1,371 @@
-import React, { useState } from 'react'
-import OtpInput from 'react-otp-input';
+import { useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import OtpInput from "react-otp-input";
+import { useUser } from "../context/UserContext";
+import { useMessage } from "../context/MessageContext";
 
-const scenceImage = "/media/graphics/image copy.png";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3011";
+const sceneImage = "/media/graphics/image copy.png";
+
+const inputClass =
+  "w-full rounded-xl bg-[var(--color-input)] border border-[var(--color-border)]/60 px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-brand-hover)] focus:ring-2 focus:ring-[var(--color-brand)]/30 transition";
+
+const labelClass =
+  "block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5";
 
 const LoginRegister = () => {
+  const navigate = useNavigate();
+  const { user, HandleUserLogin } = useUser();
+  const { triggerMessage } = useMessage();
 
-    const [otp, setOtp] = useState('');
+  const [isLoginMode, setIsLoginMode] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [otpScreen, setOtpScreen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-    const [otpScreen, setOtpScreen] = useState(false)
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    dob: "",
+    gender: "",
+  });
 
+  if (user.isLogin) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
-    const handleSubmit = (e) => {
-        e.preventDefault()
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-        setOtpScreen(!otpScreen)
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!formData.email.trim()) {
+      triggerMessage("error", "Please enter your email address.");
+      return;
     }
 
-    return (
-        <div className='w-full h-[100vh] bg-card p-10'>
-            <div className='w-full h-full grid grid-cols-2 items-center justify-center'>
-                <div className='scene'>
-                    <img className='rounded-2xl w-fit' src={scenceImage} alt="s" />
-                </div>
-                <div className='form p-10'>
-                    <div className='flex flex-col gap-2'>
-                        <h1 className='text-white text-5xl font-bold'>Create An Account</h1>
-                        <span className='font-semibold text-[var(--color-text-muted)]'>Already have an account ?</span>
-                    </div>
-                    {
-                        !otpScreen ?
-                            <form onSubmit={handleSubmit} action="">
-                                <div className='flex flex-col gap-3 my-5'>
-                                    <div className='flex gap-3'>
-                                        <input className='grow bg-[var(--color-input)] p-3 ring-2 rounded ring-[var(--color-text-muted)] text-white' type="text" placeholder='First Name' />
-                                        <input className='grow bg-[var(--color-input)] p-3 ring-2 rounded ring-[var(--color-text-muted)] text-white' type="text" placeholder='Last Name' />
-                                    </div>
-                                    <div className='flex gap-3'>
-                                        <input className='grow bg-[var(--color-input)] p-3 ring-2 rounded ring-[var(--color-text-muted)] text-white' type="Email" placeholder='Email' />
-                                        <input className='bg-[var(--color-input)] p-3 ring-2 rounded ring-[var(--color-text-muted)] text-white' type="tel" placeholder='Phone Number' />
-                                    </div>
-                                    <div className='flex gap-3 items-center'>
-                                        <div>
-                                            <label className='text-white font-semibold text-2xl me-3' htmlFor="">D.O.B.</label>
-                                            <input className='bg-[var(--color-input)] p-3 ring-2 rounded ring-[var(--color-text-muted)] text-white' type="Date" placeholder='D.O.B.' />
-                                        </div>
-                                        <div className='flex gap-2 items-center'>
-                                            <label className='text-white font-semibold text-2xl me-3' htmlFor="">Gender</label>
-                                            <div className='flex gap-3'>
-                                                <input id='gender-male' className='p-3 text-white' type="radio" name='gender' />
-                                                <label className='text-white' htmlFor="gender-male">Male</label>
-                                                <input id='gender-female' className='p-3 text-white' type="radio" name='gender' />
-                                                <label className='text-white' htmlFor="gender-female">Female</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <button type='submit' className='p-3 bg-white rounded-2xl'>Register</button>
-                                </div>
-                            </form>
-                            :
-                            <OtpInput
-                                value={otp}
-                                onChange={setOtp}
-                                numInputs={5}
-                                renderSeparator={<span>-</span>}
-                                renderInput={(props) => <input {...props} style={{ ...props.style, color: "black", background: "", padding: "2rem" }} />}
-                            />
-                    }
-                </div>
-            </div>
-        </div>
-    )
-}
+    setLoading(true);
+    try {
+      const payload = isLoginMode
+        ? { email: formData.email.trim() }
+        : {
+            email: formData.email.trim(),
+            firstName: formData.firstName.trim(),
+            lastName: formData.lastName.trim(),
+            phone: formData.phone.trim(),
+            dob: formData.dob,
+            gender: formData.gender,
+          };
 
-export default LoginRegister
+      const res = await fetch(`${API_URL}/send-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        triggerMessage("error", data.message || "Failed to send OTP.");
+        return;
+      }
+
+      triggerMessage("success", data.message || "OTP sent to your email!");
+      setOtpScreen(true);
+    } catch {
+      triggerMessage("error", "Unable to reach server. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+
+    if (otp.length !== 4) {
+      triggerMessage("warning", "Please enter the 4-digit OTP.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/validate-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: formData.email.trim(),
+          otp,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        triggerMessage("error", data.message || "Invalid or expired OTP.");
+        return;
+      }
+
+      HandleUserLogin(data.token, data.user);
+      triggerMessage("success", data.message || "Verified successfully!");
+      navigate("/dashboard", { replace: true });
+    } catch {
+      triggerMessage("error", "Verification failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-[var(--color-shadow)] flex items-center justify-center p-4 sm:p-6 lg:p-10">
+      <div className="w-full max-w-5xl bg-[var(--color-card)] border border-[var(--color-border)]/40 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
+        {/* Left Visual Panel */}
+        <div className="relative hidden lg:block min-h-[580px] bg-[var(--color-input)]">
+          <img
+            src={sceneImage}
+            alt="Dashboard preview"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-shadow)]/90 via-[var(--color-shadow)]/20 to-transparent" />
+          <div className="absolute bottom-8 left-8 right-8">
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-brand)]/80 text-white mb-3 backdrop-blur-sm">
+              JWT + OTP Auth
+            </span>
+            <h2 className="text-2xl font-bold text-white leading-snug">
+              Secure access to your personal dashboard.
+            </h2>
+            <p className="text-sm text-[var(--color-text-muted)] mt-1">
+              Verify your email with a one-time code to continue.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Form Panel */}
+        <div className="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+          <div className="mb-7">
+            <h1 className="text-3xl sm:text-4xl font-bold text-[var(--color-text-primary)] tracking-tight">
+              {otpScreen
+                ? "Verify Your Email"
+                : isLoginMode
+                  ? "Welcome Back"
+                  : "Create An Account"}
+            </h1>
+
+            {!otpScreen && (
+              <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+                {isLoginMode
+                  ? "Don't have an account?"
+                  : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => setIsLoginMode((prev) => !prev)}
+                  className="font-semibold text-[var(--color-brand-hover)] hover:text-white underline underline-offset-4 cursor-pointer transition-colors"
+                >
+                  {isLoginMode ? "Register" : "Login"}
+                </button>
+              </p>
+            )}
+          </div>
+
+          {!otpScreen ? (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {!isLoginMode && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="firstName" className={labelClass}>
+                      First Name
+                    </label>
+                    <input
+                      id="firstName"
+                      name="firstName"
+                      type="text"
+                      value={formData.firstName}
+                      onChange={handleChange}
+                      placeholder="John"
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="lastName" className={labelClass}>
+                      Last Name
+                    </label>
+                    <input
+                      id="lastName"
+                      name="lastName"
+                      type="text"
+                      value={formData.lastName}
+                      onChange={handleChange}
+                      placeholder="Doe"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div
+                className={
+                  isLoginMode
+                    ? "grid grid-cols-1 gap-4"
+                    : "grid grid-cols-1 sm:grid-cols-2 gap-4"
+                }
+              >
+                <div>
+                  <label htmlFor="email" className={labelClass}>
+                    Email Address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={handleChange}
+                    placeholder="you@example.com"
+                    className={inputClass}
+                  />
+                </div>
+
+                {!isLoginMode && (
+                  <div>
+                    <label htmlFor="phone" className={labelClass}>
+                      Phone Number
+                    </label>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      placeholder="+91 98765 43210"
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {!isLoginMode && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label htmlFor="dob" className={labelClass}>
+                      Date of Birth
+                    </label>
+                    <input
+                      id="dob"
+                      name="dob"
+                      type="date"
+                      value={formData.dob}
+                      onChange={handleChange}
+                      className={`${inputClass} [color-scheme:dark]`}
+                    />
+                  </div>
+
+                  <div>
+                    <span className={labelClass}>Gender</span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {["Male", "Female"].map((option) => {
+                        const selected = formData.gender === option;
+                        return (
+                          <label
+                            key={option}
+                            htmlFor={`gender-${option.toLowerCase()}`}
+                            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium cursor-pointer transition ${
+                              selected
+                                ? "bg-[var(--color-brand)]/25 border-[var(--color-brand-hover)] text-white"
+                                : "bg-[var(--color-input)] border-[var(--color-border)]/60 text-[var(--color-text-muted)] hover:text-white"
+                            }`}
+                          >
+                            <input
+                              id={`gender-${option.toLowerCase()}`}
+                              name="gender"
+                              type="radio"
+                              value={option}
+                              checked={selected}
+                              onChange={handleChange}
+                              className="sr-only"
+                            />
+                            {option}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3.5 px-6 rounded-xl bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold text-sm shadow-lg shadow-[var(--color-brand-deep)]/40 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {loading
+                    ? "Sending OTP..."
+                    : isLoginMode
+                      ? "Send Login OTP"
+                      : "Register & Send OTP"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-6">
+              <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
+                Enter the 4-digit verification code sent to{" "}
+                <span className="text-white font-semibold">
+                  {formData.email}
+                </span>
+              </p>
+
+              <div className="flex justify-start">
+                <OtpInput
+                  value={otp}
+                  onChange={setOtp}
+                  numInputs={4}
+                  renderSeparator={
+                    <span className="text-[var(--color-text-muted)] mx-2">-</span>
+                  }
+                  renderInput={(props) => (
+                    <input
+                      {...props}
+                      style={{
+                        ...props.style,
+                        width: "3.5rem",
+                        height: "3.5rem",
+                      }}
+                      className="rounded-xl bg-[var(--color-input)] border border-[var(--color-border)] text-white text-xl font-bold text-center focus:outline-none focus:border-[var(--color-brand-hover)] focus:ring-2 focus:ring-[var(--color-brand)]/40 transition"
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-3.5 px-6 rounded-xl bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold text-sm shadow-lg shadow-[var(--color-brand-deep)]/40 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {loading ? "Verifying..." : "Verify OTP"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtp("");
+                    setOtpScreen(false);
+                  }}
+                  className="py-3.5 px-6 rounded-xl bg-[var(--color-input)] hover:bg-[var(--color-border)]/50 border border-[var(--color-border)]/60 text-white font-semibold text-sm transition cursor-pointer"
+                >
+                  Back
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LoginRegister;
