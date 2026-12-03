@@ -19,6 +19,10 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    password: {
+      type: String,
+      default: "",
+    },
     phone: {
       type: String,
       trim: true,
@@ -30,6 +34,11 @@ const userSchema = new mongoose.Schema(
     },
     gender: {
       type: String,
+      default: "",
+    },
+    role: {
+      type: String,
+      enum: ["", "Admin", "Customer", "Client"],
       default: "",
     },
   },

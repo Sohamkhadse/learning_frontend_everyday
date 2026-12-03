@@ -20,6 +20,7 @@ const getInitialUserState = () => {
     token: token || null,
     userId: parsedUser?.userId || null,
     email: parsedUser?.email || "",
+    role: parsedUser?.role || "",
   };
 };
 
@@ -35,6 +36,7 @@ let UserProvider = ({ children }) => {
       token,
       userId: userData?.userId || null,
       email: userData?.email || "",
+      role: userData?.role || "",
     });
   }, []);
 
@@ -47,6 +49,7 @@ let UserProvider = ({ children }) => {
       token: null,
       userId: null,
       email: "",
+      role: "",
     });
   }, []);
 

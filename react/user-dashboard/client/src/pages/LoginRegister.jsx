@@ -7,6 +7,14 @@ import { useMessage } from "../context/MessageContext";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3011";
 const sceneImage = "/media/graphics/image copy.png";
 
+const ROLE_ROUTES = {
+  Admin: "/admin/dashboard",
+  Customer: "/customer/dashboard",
+  Client: "/client/dashboard",
+};
+
+const getRoleRoute = (role) => ROLE_ROUTES[role] || "/dashboard";
+
 const inputClass =
   "w-full rounded-xl bg-[var(--color-input)] border border-[var(--color-border)]/60 px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-brand-hover)] focus:ring-2 focus:ring-[var(--color-brand)]/30 transition";
 
@@ -19,6 +27,7 @@ const LoginRegister = () => {
   const { triggerMessage } = useMessage();
 
   const [isLoginMode, setIsLoginMode] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState("");
   const [otpScreen, setOtpScreen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,13 +36,15 @@ const LoginRegister = () => {
     firstName: "",
     lastName: "",
     email: "",
+    password: "",
     phone: "",
     dob: "",
     gender: "",
+    role: "",
   });
 
   if (user.isLogin) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={getRoleRoute(user.role)} replace />;
   }
 
   const handleChange = (e) => {
@@ -49,17 +60,35 @@ const LoginRegister = () => {
       return;
     }
 
+    if (!formData.password) {
+      triggerMessage("error", "Please enter your password.");
+      return;
+    }
+
+    if (!formData.role) {
+      triggerMessage("error", "Please select a role.");
+      return;
+    }
+
     setLoading(true);
     try {
       const payload = isLoginMode
-        ? { email: formData.email.trim() }
-        : {
+        ? {
+            mode: "login",
             email: formData.email.trim(),
+            password: formData.password,
+            role: formData.role,
+          }
+        : {
+            mode: "register",
+            email: formData.email.trim(),
+            password: formData.password,
             firstName: formData.firstName.trim(),
             lastName: formData.lastName.trim(),
             phone: formData.phone.trim(),
             dob: formData.dob,
             gender: formData.gender,
+            role: formData.role,
           };
 
       const res = await fetch(`${API_URL}/send-email`, {
@@ -112,7 +141,9 @@ const LoginRegister = () => {
 
       HandleUserLogin(data.token, data.user);
       triggerMessage("success", data.message || "Verified successfully!");
-      navigate("/dashboard", { replace: true });
+      navigate(data.redirectTo || getRoleRoute(data.user?.role), {
+        replace: true,
+      });
     } catch {
       triggerMessage("error", "Verification failed. Please try again.");
     } finally {
@@ -247,6 +278,31 @@ const LoginRegister = () => {
                 )}
               </div>
 
+              <div>
+                <label htmlFor="password" className={labelClass}>
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    placeholder="Enter your password"
+                    className={`${inputClass} pr-16`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-[var(--color-text-muted)] hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
               {!isLoginMode && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                   <div>
@@ -295,6 +351,25 @@ const LoginRegister = () => {
                   </div>
                 </div>
               )}
+
+              <div>
+                <label htmlFor="role" className={labelClass}>
+                  Role
+                </label>
+                <select
+                  id="role"
+                  name="role"
+                  required
+                  value={formData.role}
+                  onChange={handleChange}
+                  className={`${inputClass} [color-scheme:dark] cursor-pointer`}
+                >
+                  <option value="">Select Role</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Customer">Customer</option>
+                  <option value="Client">Client</option>
+                </select>
+              </div>
 
               <div className="pt-2">
                 <button

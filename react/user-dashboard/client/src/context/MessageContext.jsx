@@ -18,7 +18,7 @@ const MessageProvider = ({ children }) => {
                 content: "",
                 isLive: false
             })
-        }, [5000])
+        }, [3000])
     }
 
     return (

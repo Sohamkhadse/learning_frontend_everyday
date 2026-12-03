@@ -5,17 +5,34 @@ import { useMessage } from "../context/MessageContext";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3011";
 
-const Dashboard = () => {
+const ROLE_ENDPOINTS = {
+    Admin: "/api/admin/dashboard",
+    Customer: "/api/customer/dashboard",
+    Client: "/api/client/dashboard",
+};
+
+const ROLE_ROUTES = {
+    Admin: "/admin/dashboard",
+    Customer: "/customer/dashboard",
+    Client: "/client/dashboard",
+};
+
+const Dashboard = ({ allowedRole = "" }) => {
     const navigate = useNavigate();
     const { user, logout } = useUser();
     const { triggerMessage } = useMessage();
 
     const [dashboardUser, setDashboardUser] = useState(null);
+    const [roleSummary, setRoleSummary] = useState("");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    const activeRole = allowedRole || user.role;
+    const endpoint = ROLE_ENDPOINTS[activeRole] || "/api/dashboard";
+
     useEffect(() => {
         if (!user.isLogin) return;
+        if (allowedRole && user.role && user.role !== allowedRole) return;
 
         const fetchDashboardData = async () => {
             const token = localStorage.getItem("token");
@@ -27,7 +44,7 @@ const Dashboard = () => {
             }
 
             try {
-                const res = await fetch(`${API_URL}/api/dashboard`, {
+                const res = await fetch(`${API_URL}${endpoint}`, {
                     method: "GET",
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -43,12 +60,19 @@ const Dashboard = () => {
                     return;
                 }
 
+                if (res.status === 403) {
+                    triggerMessage("error", data.message || "Access denied for this role.");
+                    navigate(ROLE_ROUTES[user.role] || "/dashboard", { replace: true });
+                    return;
+                }
+
                 if (!res.ok) {
                     setError(data.message || "Failed to load dashboard.");
                     return;
                 }
 
                 setDashboardUser(data.user);
+                setRoleSummary(data.roleSummary || "");
             } catch {
                 setError("Unable to connect to the server.");
             } finally {
@@ -58,9 +82,13 @@ const Dashboard = () => {
 
         fetchDashboardData();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user.isLogin]);
+    }, [user.isLogin, endpoint, allowedRole]);
 
     if (!user.isLogin) return <Navigate to="/login" replace />;
+
+    if (allowedRole && user.role && user.role !== allowedRole) {
+        return <Navigate to={ROLE_ROUTES[user.role] || "/dashboard"} replace />;
+    }
 
     const handleLogout = () => {
         logout();
@@ -68,19 +96,30 @@ const Dashboard = () => {
         navigate("/login", { replace: true });
     };
 
+    const headingRole = dashboardUser?.role || activeRole;
+
     return (
-        <div className="min-h-screen bg-card text-white p-10">
-            <div className="max-w-3xl mx-auto bg-[var(--color-input)] rounded-2xl p-8 shadow-lg">
-                <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-4 mb-6">
+        <div className="min-h-screen bg-[var(--color-shadow)] text-white p-6 sm:p-10">
+            <div className="max-w-3xl mx-auto bg-[var(--color-card)] border border-[var(--color-border)]/40 rounded-3xl p-8 shadow-2xl">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--color-border)]/50 pb-5 mb-6">
                     <div>
-                        <h1 className="text-3xl font-bold">User Dashboard</h1>
+                        <div className="flex items-center gap-3">
+                            <h1 className="text-3xl font-bold">
+                                {headingRole ? `${headingRole} Dashboard` : "User Dashboard"}
+                            </h1>
+                            {headingRole && (
+                                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-brand)] text-white">
+                                    {headingRole}
+                                </span>
+                            )}
+                        </div>
                         <p className="text-[var(--color-text-muted)] text-sm mt-1">
-                            Protected by JWT Authentication
+                            {roleSummary || "Protected by JWT & Role-Based Authentication"}
                         </p>
                     </div>
                     <button
                         onClick={handleLogout}
-                        className="px-5 py-2.5 bg-white text-black font-semibold rounded-xl cursor-pointer hover:opacity-90 transition-opacity"
+                        className="px-5 py-2.5 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold rounded-xl cursor-pointer transition-colors"
                     >
                         Logout
                     </button>
@@ -92,8 +131,10 @@ const Dashboard = () => {
                     <p className="text-red-400">{error}</p>
                 ) : (
                     <div className="space-y-3">
-                        <h2 className="text-xl font-semibold mb-3">Authenticated User Info</h2>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-card p-5 rounded-xl">
+                        <h2 className="text-lg font-semibold mb-3 text-[var(--color-text-primary)]">
+                            Authenticated User Info
+                        </h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--color-input)] border border-[var(--color-border)]/40 p-5 rounded-2xl">
                             <div>
                                 <span className="text-xs uppercase text-[var(--color-text-muted)]">User ID</span>
                                 <p className="font-mono text-sm break-all">{dashboardUser?.userId}</p>
@@ -124,6 +165,12 @@ const Dashboard = () => {
                                 <div>
                                     <span className="text-xs uppercase text-[var(--color-text-muted)]">Gender</span>
                                     <p>{dashboardUser.gender}</p>
+                                </div>
+                            ) : null}
+                            {dashboardUser?.role ? (
+                                <div>
+                                    <span className="text-xs uppercase text-[var(--color-text-muted)]">Role</span>
+                                    <p className="font-semibold text-[var(--color-brand-hover)]">{dashboardUser.role}</p>
                                 </div>
                             ) : null}
                         </div>

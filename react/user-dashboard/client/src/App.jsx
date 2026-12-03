@@ -21,6 +21,9 @@ const App = () => {
               <Route path='/' element={<LoginRegister />} />
               <Route path='/login' element={<LoginRegister />} />
               <Route path='/dashboard' element={<Dashboard />} />
+              <Route path='/admin/dashboard' element={<Dashboard allowedRole="Admin" />} />
+              <Route path='/customer/dashboard' element={<Dashboard allowedRole="Customer" />} />
+              <Route path='/client/dashboard' element={<Dashboard allowedRole="Client" />} />
             </Routes>
           </Routers>
         </UserProvider>
