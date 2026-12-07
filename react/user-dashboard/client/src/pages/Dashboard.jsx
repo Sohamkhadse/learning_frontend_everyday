@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { useMessage } from "../context/MessageContext";
 
@@ -51,7 +51,7 @@ const Dashboard = ({ allowedRole = "" }) => {
                     },
                 });
 
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
 
                 if (res.status === 401) {
                     logout();
@@ -117,12 +117,20 @@ const Dashboard = ({ allowedRole = "" }) => {
                             {roleSummary || "Protected by JWT & Role-Based Authentication"}
                         </p>
                     </div>
-                    <button
-                        onClick={handleLogout}
-                        className="px-5 py-2.5 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold rounded-xl cursor-pointer transition-colors"
-                    >
-                        Logout
-                    </button>
+                    <div className="flex items-center gap-3">
+                        <Link
+                            to="/blog"
+                            className="px-5 py-2.5 bg-[var(--color-input)] hover:bg-[var(--color-border)]/50 border border-[var(--color-border)]/60 text-white font-semibold rounded-xl transition-colors"
+                        >
+                            Blog
+                        </Link>
+                        <button
+                            onClick={handleLogout}
+                            className="px-5 py-2.5 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                        >
+                            Logout
+                        </button>
+                    </div>
                 </div>
 
                 {loading ? (

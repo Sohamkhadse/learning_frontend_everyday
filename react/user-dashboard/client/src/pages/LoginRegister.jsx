@@ -31,6 +31,7 @@ const LoginRegister = () => {
   const [otp, setOtp] = useState("");
   const [otpScreen, setOtpScreen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -49,65 +50,96 @@ const LoginRegister = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    setFormError("");
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
 
     if (!formData.email.trim()) {
-      triggerMessage("error", "Please enter your email address.");
+      const msg = "Please enter your email address.";
+      setFormError(msg);
+      triggerMessage("error", msg);
       return;
     }
 
     if (!formData.password) {
-      triggerMessage("error", "Please enter your password.");
+      const msg = "Please enter your password.";
+      setFormError(msg);
+      triggerMessage("error", msg);
       return;
     }
 
     if (!formData.role) {
-      triggerMessage("error", "Please select a role.");
+      const msg = "Please select a role.";
+      setFormError(msg);
+      triggerMessage("error", msg);
       return;
     }
 
     setLoading(true);
     try {
-      const payload = isLoginMode
-        ? {
-            mode: "login",
+      if (isLoginMode) {
+        const res = await fetch(`${API_URL}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
             email: formData.email.trim(),
             password: formData.password,
             role: formData.role,
-          }
-        : {
-            mode: "register",
-            email: formData.email.trim(),
-            password: formData.password,
-            firstName: formData.firstName.trim(),
-            lastName: formData.lastName.trim(),
-            phone: formData.phone.trim(),
-            dob: formData.dob,
-            gender: formData.gender,
-            role: formData.role,
-          };
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          const msg = data.message || "Login failed.";
+          setFormError(msg);
+          triggerMessage("error", msg);
+          return;
+        }
+
+        HandleUserLogin(data.token, data.user);
+        triggerMessage("success", data.message || "Login successful!");
+        navigate(data.redirectTo || getRoleRoute(data.user?.role), {
+          replace: true,
+        });
+        return;
+      }
 
       const res = await fetch(`${API_URL}/send-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          mode: "register",
+          email: formData.email.trim(),
+          password: formData.password,
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          phone: formData.phone.trim(),
+          dob: formData.dob,
+          gender: formData.gender,
+          role: formData.role,
+        }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        triggerMessage("error", data.message || "Failed to send OTP.");
+        const msg = data.message || "Failed to send OTP.";
+        setFormError(msg);
+        triggerMessage("error", msg);
         return;
       }
 
       triggerMessage("success", data.message || "OTP sent to your email!");
       setOtpScreen(true);
     } catch {
-      triggerMessage("error", "Unable to reach server. Please try again.");
+      const msg = "Unable to reach server. Make sure backend (port 3011) is running.";
+      setFormError(msg);
+      triggerMessage("error", msg);
     } finally {
       setLoading(false);
     }
@@ -115,9 +147,12 @@ const LoginRegister = () => {
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
+    setFormError("");
 
     if (otp.length !== 4) {
-      triggerMessage("warning", "Please enter the 4-digit OTP.");
+      const msg = "Please enter the 4-digit OTP.";
+      setFormError(msg);
+      triggerMessage("warning", msg);
       return;
     }
 
@@ -132,10 +167,12 @@ const LoginRegister = () => {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        triggerMessage("error", data.message || "Invalid or expired OTP.");
+        const msg = data.message || "Invalid or expired OTP.";
+        setFormError(msg);
+        triggerMessage("error", msg);
         return;
       }
 
@@ -145,7 +182,9 @@ const LoginRegister = () => {
         replace: true,
       });
     } catch {
-      triggerMessage("error", "Verification failed. Please try again.");
+      const msg = "Verification failed. Please try again.";
+      setFormError(msg);
+      triggerMessage("error", msg);
     } finally {
       setLoading(false);
     }
@@ -164,19 +203,54 @@ const LoginRegister = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-shadow)]/90 via-[var(--color-shadow)]/20 to-transparent" />
           <div className="absolute bottom-8 left-8 right-8">
             <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-brand)]/80 text-white mb-3 backdrop-blur-sm">
-              JWT + OTP Auth
+              {isLoginMode ? "Direct JWT Login" : "JWT + OTP Registration"}
             </span>
             <h2 className="text-2xl font-bold text-white leading-snug">
               Secure access to your personal dashboard.
             </h2>
             <p className="text-sm text-[var(--color-text-muted)] mt-1">
-              Verify your email with a one-time code to continue.
+              {isLoginMode
+                ? "Sign in directly using your email, password, and role."
+                : "Verify your email with a one-time code to complete registration."}
             </p>
           </div>
         </div>
 
         {/* Right Form Panel */}
         <div className="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+          {!otpScreen && (
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[var(--color-input)] border border-[var(--color-border)]/40 mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError("");
+                  setIsLoginMode(false);
+                }}
+                className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                  !isLoginMode
+                    ? "bg-[var(--color-brand)] text-white shadow"
+                    : "text-[var(--color-text-muted)] hover:text-white"
+                }`}
+              >
+                Register
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError("");
+                  setIsLoginMode(true);
+                }}
+                className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                  isLoginMode
+                    ? "bg-[var(--color-brand)] text-white shadow"
+                    : "text-[var(--color-text-muted)] hover:text-white"
+                }`}
+              >
+                Login
+              </button>
+            </div>
+          )}
+
           <div className="mb-7">
             <h1 className="text-3xl sm:text-4xl font-bold text-[var(--color-text-primary)] tracking-tight">
               {otpScreen
@@ -193,7 +267,10 @@ const LoginRegister = () => {
                   : "Already have an account?"}{" "}
                 <button
                   type="button"
-                  onClick={() => setIsLoginMode((prev) => !prev)}
+                  onClick={() => {
+                    setFormError("");
+                    setIsLoginMode((prev) => !prev);
+                  }}
                   className="font-semibold text-[var(--color-brand-hover)] hover:text-white underline underline-offset-4 cursor-pointer transition-colors"
                 >
                   {isLoginMode ? "Register" : "Login"}
@@ -371,6 +448,12 @@ const LoginRegister = () => {
                 </select>
               </div>
 
+              {formError && (
+                <div className="rounded-xl bg-red-500/15 border border-red-400/50 px-4 py-3 text-sm text-red-200">
+                  {formError}
+                </div>
+              )}
+
               <div className="pt-2">
                 <button
                   type="submit"
@@ -378,9 +461,11 @@ const LoginRegister = () => {
                   className="w-full py-3.5 px-6 rounded-xl bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-semibold text-sm shadow-lg shadow-[var(--color-brand-deep)]/40 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading
-                    ? "Sending OTP..."
+                    ? isLoginMode
+                      ? "Logging in..."
+                      : "Sending OTP..."
                     : isLoginMode
-                      ? "Send Login OTP"
+                      ? "Login"
                       : "Register & Send OTP"}
                 </button>
               </div>
@@ -416,6 +501,12 @@ const LoginRegister = () => {
                 />
               </div>
 
+              {formError && (
+                <div className="rounded-xl bg-red-500/15 border border-red-400/50 px-4 py-3 text-sm text-red-200">
+                  {formError}
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
                   type="submit"
@@ -427,6 +518,7 @@ const LoginRegister = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    setFormError("");
                     setOtp("");
                     setOtpScreen(false);
                   }}

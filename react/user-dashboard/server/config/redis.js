@@ -2,13 +2,13 @@ import "./env.js";
 import { createClient } from "redis";
 
 const redis = createClient({
-  url: process.env.REDIS_URL,
+  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   socket: {
     reconnectStrategy: (retries) => {
       if (retries >= 2) {
         return new Error("Redis connection failed");
       }
-      return 500;
+      return 300;
     },
   },
 });
@@ -22,14 +22,25 @@ redis.on("error", (err) => {
 
 const connectRedis = async () => {
   try {
-    await redis.connect();
+    if (!redis.isOpen) {
+      await redis.connect();
+    }
     console.log("redis connected !");
+    return true;
   } catch {
     console.error(
-      'Redis is not running on port 6379! Start Memurai ("C:\\Program Files\\Memurai\\memurai.exe" --port 6379 --save "") for OTP endpoints.'
+      'Redis is not running on port 6379! Run "npm run redis" in another terminal for OTP endpoints.'
     );
+    return false;
   }
 };
 
-export { redis, connectRedis };
+/**
+ * Connects on demand if Redis was started after the Express server.
+ */
+const ensureRedisConnected = async () => {
+  if (redis.isOpen) return true;
+  return connectRedis();
+};
 
+export { redis, connectRedis, ensureRedisConnected };

@@ -4,7 +4,8 @@
   "scripts": {
     "start": "node server/server.js",
     "server": "node server/server.js",
-    "client": "npm --prefix client run dev"
+    "client": "npm --prefix client run dev",
+    "redis": "\"C:\\Program Files\\Memurai\\memurai.exe\" --port 6379 --save \"\""
   },
   "dependencies": {
     "cors": "^2.8.6",

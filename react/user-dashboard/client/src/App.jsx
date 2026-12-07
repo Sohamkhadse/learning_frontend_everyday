@@ -9,6 +9,7 @@ import { UserProvider } from './context/UserContext.jsx'
 // pages
 import LoginRegister from './pages/LoginRegister.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Blog from './pages/Blog.jsx'
 
 const App = () => {
   return (
@@ -24,6 +25,7 @@ const App = () => {
               <Route path='/admin/dashboard' element={<Dashboard allowedRole="Admin" />} />
               <Route path='/customer/dashboard' element={<Dashboard allowedRole="Customer" />} />
               <Route path='/client/dashboard' element={<Dashboard allowedRole="Client" />} />
+              <Route path='/blog' element={<Blog />} />
             </Routes>
           </Routers>
         </UserProvider>

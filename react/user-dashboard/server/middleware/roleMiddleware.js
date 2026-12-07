@@ -1,6 +1,4 @@
-/**
- * Checks whether the authenticated user's role (from req.user.role) is allowed to access the route.
- */
+
 const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
@@ -20,4 +18,3 @@ const authorizeRoles = (...allowedRoles) => {
 };
 
 export default authorizeRoles;
-
